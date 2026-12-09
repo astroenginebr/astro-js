@@ -34,7 +34,7 @@ export type {
     EmbedPaymentSummary as PaymentSummary,
 } from './embed-protocol';
 
-export const ASTRO_JS_VERSION = '1.0.0';
+export const ASTRO_JS_VERSION = '1.0.1';
 const defaultBaseUrl = 'https://checkout.astroengine.com.br';
 
 export interface AstroOptions {

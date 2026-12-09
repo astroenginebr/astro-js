@@ -20,6 +20,10 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      - name: npm com Trusted Publishing (>= 11.5.1)
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
       - run: npm ci
       - name: Tag e versão batem
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
