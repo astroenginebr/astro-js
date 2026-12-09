@@ -28,9 +28,9 @@ Sem bundler, use o script hospedado (mesma API, exposta em `window.Astro`):
 
 ```bash
 curl https://api.astroengine.com.br/developer/v1/checkout-sessions \
-  -H "Authorization: Bearer $ASTRO_API_KEY" \
+  -H "x-api-key: $ASTRO_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "checkout": "meu-checkout", "items": [{ "priceId": "price_...", "quantity": 1 }], "uiMode": "embedded", "externalReference": "user_123" }'
+  -d '{ "checkout": "meu-checkout", "items": [{ "priceId": "pri_...", "quantity": 1 }], "uiMode": "embedded", "externalReference": "user_123" }'
 ```
 
 3. Entregue ao navegador **só** o `data.clientSecret` da resposta. Nunca exponha a chave da API e não registre o `clientSecret` em logs.
