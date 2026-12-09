@@ -1,0 +1,77 @@
+{
+    "name": "@astroenginebr/js",
+    "version": "1.0.0",
+    "description": "SDK oficial do Astro Engine para checkout transparente: checkout embutido, componente de pagamento e API headless, em JavaScript e React.",
+    "license": "MIT",
+    "author": "Astro Engine (https://astroengine.com.br)",
+    "homepage": "https://astroengine.com.br/docs/desenvolvedores/checkout-transparente/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/astroenginebr/astro-js.git"
+    },
+    "bugs": {
+        "url": "https://github.com/astroenginebr/astro-js/issues"
+    },
+    "keywords": [
+        "astro-engine",
+        "checkout",
+        "checkout-transparente",
+        "embedded-checkout",
+        "payments",
+        "pagamentos",
+        "pix",
+        "boleto",
+        "subscriptions",
+        "saas",
+        "react"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/astro.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/astro.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./react": {
+            "types": "./dist/react.d.ts",
+            "import": "./dist/react.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "README.md",
+        "LICENSE"
+    ],
+    "engines": {
+        "node": ">=18"
+    },
+    "scripts": {
+        "build": "node scripts/build.mjs",
+        "typecheck": "tsc --noEmit",
+        "test": "tsx --test tests/*.test.ts",
+        "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    },
+    "peerDependencies": {
+        "react": ">=18"
+    },
+    "peerDependenciesMeta": {
+        "react": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@types/node": "^22.10.0",
+        "@types/react": "^19.0.0",
+        "esbuild": "^0.25.0",
+        "react": "^19.0.0",
+        "tsx": "^4.19.0",
+        "typescript": "^5.7.0"
+    },
+    "publishConfig": {
+        "access": "public"
+    }
+}
