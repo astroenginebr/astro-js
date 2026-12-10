@@ -1,51 +1,56 @@
 # @astroenginebr/js
 
-SDK oficial do [Astro Engine](https://astroengine.com.br) para **checkout transparente**: o comprador paga dentro do seu app, sem trocar de página.
+> English · [Português](./README.pt-BR.md)
 
-- **Checkout embutido**: o checkout completo (resumo, cupom, dados e pagamento) num bloco do seu app.
-- **Componente de pagamento**: só as formas de pagamento; o botão de finalizar é o seu.
-- **Headless**: a API da sessão direto do navegador, para montar a sua própria interface.
-- **React**: o componente `<AstroCheckout />`.
+The official JavaScript and React SDK for [Astro Engine](https://astroengine.com.br) **transparent checkout**: the buyer pays inside your app without leaving the page.
 
-O cartão é digitado no formulário seguro do gateway e não passa pelo seu servidor.
+- **Embedded checkout**: the full checkout (summary, coupon, buyer details and payment) inside a block of your app.
+- **Payment element**: only the payment methods; you keep your own "pay" button.
+- **Headless**: the checkout session API straight from the browser, to build your own UI.
+- **React**: the `<AstroCheckout />` component.
 
-## Instalação
+Card data is typed into the gateway's secure form and never touches your server. Pix (Brazilian instant payment) and boleto are supported alongside cards.
+
+## Installation
 
 ```bash
 npm install @astroenginebr/js
 ```
 
-Sem bundler, use o script hospedado (mesma API, exposta em `window.Astro`):
+Without a bundler, load the hosted script (same API, exposed as `window.Astro`):
 
 ```html
 <script src="https://checkout.astroengine.com.br/v1/astro.js"></script>
 ```
 
-## Antes de começar
+## Before you start
 
-1. Em **Desenvolvedores → Domínios do app**, autorize o endereço exato do seu app (ex.: `https://app.suaempresa.com`).
-2. No **seu servidor**, crie a sessão com a chave secreta e `uiMode: "embedded"` (ou `"custom"` para headless):
+1. In the Astro panel, open **Desenvolvedores → Domínios do app** (Developers → App domains) and authorize the exact origin of your app, for example `https://app.yourcompany.com`.
+2. On **your server**, create a checkout session with your secret API key and `uiMode: "embedded"` (or `"custom"` for headless):
 
 ```bash
 curl https://api.astroengine.com.br/developer/v1/checkout-sessions \
   -H "x-api-key: $ASTRO_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "checkout": "meu-checkout", "items": [{ "priceId": "pri_...", "quantity": 1 }], "uiMode": "embedded", "externalReference": "user_123" }'
+  -d '{ "checkout": "my-checkout", "items": [{ "priceId": "pri_...", "quantity": 1 }], "uiMode": "embedded", "externalReference": "user_123" }'
 ```
 
-3. Entregue ao navegador **só** o `data.clientSecret` da resposta. Nunca exponha a chave da API e não registre o `clientSecret` em logs.
+3. Send **only** `data.clientSecret` from the response to the browser. Never expose the API key, and never log the `clientSecret`.
 
-## Checkout embutido
+## Embedded checkout
 
 ```ts
 import { Astro } from '@astroenginebr/js';
 
 const checkout = Astro().checkout({ clientSecret });
 checkout
-    .on('success', (payment) => mostrarObrigado(payment.orderId))
-    .on('pending', () => mostrarAguardandoPix())
-    .on('retry', () => criarNovaSessaoEMontarDeNovo())
-    .mount('#pagamento');
+    .on('success', (payment) => showThankYou(payment.orderId))
+    .on('pending', () => showWaitingForPix())
+    .on('retry', () => createNewSessionAndMountAgain())
+    .mount('#payment');
+
+// Later, to remove it from the page:
+checkout.unmount();
 ```
 
 ## React
@@ -53,71 +58,122 @@ checkout
 ```tsx
 import { AstroCheckout } from '@astroenginebr/js/react';
 
-<AstroCheckout clientSecret={clientSecret} onSuccess={() => router.push('/obrigado')} />;
+export function Checkout({ clientSecret }: { clientSecret: string }) {
+    return <AstroCheckout clientSecret={clientSecret} onSuccess={() => router.push('/thank-you')} />;
+}
 ```
 
-Com o componente de pagamento e o seu próprio botão:
+Payment element with your own button:
 
 ```tsx
-const payment = useRef<AstroElement>(null);
+import { useRef } from 'react';
+import { AstroCheckout, type AstroElement } from '@astroenginebr/js/react';
 
-<AstroCheckout mode="payment" clientSecret={clientSecret} elementRef={payment} />
-<button onClick={() => payment.current?.confirm()}>Assinar</button>
+export function Subscribe({ clientSecret }: { clientSecret: string }) {
+    const payment = useRef<AstroElement>(null);
+    return (
+        <>
+            <AstroCheckout mode="payment" clientSecret={clientSecret} elementRef={payment} />
+            <button onClick={() => payment.current?.confirm()}>Subscribe</button>
+        </>
+    );
+}
 ```
 
-## Componente de pagamento
+## Payment element
 
 ```ts
-const payment = Astro().payment({ clientSecret });
-payment.mount('#pagamento');
+import { Astro } from '@astroenginebr/js';
 
-botaoAssinar.addEventListener('click', async () => {
+const payment = Astro().payment({ clientSecret });
+payment.mount('#payment');
+
+subscribeButton.addEventListener('click', async () => {
     const outcome = await payment.confirm();
-    if (!outcome.ok) return mostrarErro(outcome.message);
-    if (outcome.status === 'approved') return mostrarObrigado(outcome.orderId);
-    // 'pending': Pix ou boleto emitido, aparece no próprio componente
+    if (!outcome.ok) return showError(outcome.message);
+    if (outcome.status === 'approved') return showThankYou(outcome.orderId);
+    // 'pending': Pix or boleto was issued and is shown inside the element
 });
 ```
+
+`confirm()` resolves with `{ ok: true, status, paymentMethod, paymentId, orderId, failureCode }` or `{ ok: false, code, message }`.
 
 ## Headless
 
 ```ts
+import { Astro, AstroApiError } from '@astroenginebr/js';
+
 const session = Astro().session(clientSecret);
-const { manifest } = await session.checkout();
-await session.selectPaymentMethod('pay_pix');
-await session.confirm();
-const result = await session.waitForResult();
+
+try {
+    const { manifest } = await session.checkout();
+    await session.updateCustomer({ name: 'Ana Souza', email: 'ana@example.com' });
+    await session.applyCoupon('WELCOME10');
+    await session.selectPaymentMethod('pay_pix');
+    await session.confirm();
+    const result = await session.waitForResult({ timeoutMs: 60_000 });
+} catch (error) {
+    if (error instanceof AstroApiError) console.error(error.status, error.code, error.message);
+}
 ```
 
-## Eventos
+Session methods: `retrieve()`, `checkout()`, `updateCustomer()`, `updateItems()`, `applyCoupon()`, `selectPaymentMethod()`, `confirm()`, `result()` and `waitForResult()`.
 
-`ready`, `change`, `success`, `pending`, `failed`, `retry`, `redirect` e `error`. Veja a descrição de cada um na [documentação](https://astroengine.com.br/docs/desenvolvedores/checkout-transparente/).
+## Events
 
-> **Libere o acesso pelo webhook.** Os eventos do navegador servem para a interface. Quem libera o plano é o webhook `payment.approved` no seu servidor, com o `externalReference`.
+| Event | When |
+| --- | --- |
+| `ready` | The element finished loading. |
+| `change` | The buyer picked a payment method (`card`, `pix`, `boleto`). |
+| `status` | Any change in the payment status. |
+| `success` | Payment approved. |
+| `pending` | Pix or boleto issued, waiting for payment. |
+| `processing` | The gateway is still processing. |
+| `failed` | Payment declined or failed. |
+| `retry` | The buyer asked to try again: create a new session on your server and mount again. |
+| `redirect` | Payment continues outside the page (PayPal, 3DS). Call `event.preventDefault()` to handle navigation yourself. |
+| `error` | The element could not load or the session is invalid. |
 
-## Aparência
+See the [transparent checkout documentation](https://astroengine.com.br/docs/desenvolvedores/checkout-transparente/) for details.
+
+> **Grant access from the webhook.** Browser events are for the UI only. Release the plan or product from the signed `payment.approved` webhook on your server, matched by `externalReference`.
+
+## Appearance
 
 ```ts
 Astro().checkout({
     clientSecret,
-    appearance: { variables: { colorPrimary: '#6048ee', borderRadius: '10px', fontFamily: 'Inter, sans-serif' } },
+    appearance: {
+        variables: {
+            colorPrimary: '#6048ee',
+            colorBackground: '#ffffff',
+            colorText: '#111111',
+            colorTextMuted: '#6b7280',
+            colorDanger: '#dc2626',
+            borderRadius: '10px',
+            fontFamily: 'Inter, sans-serif',
+        },
+    },
 });
 ```
 
-## CSP
+Change it after mounting with `element.update({ appearance })`.
+
+## Content Security Policy
 
 ```text
 script-src https://checkout.astroengine.com.br
 frame-src https://checkout.astroengine.com.br
-connect-src https://checkout.astroengine.com.br   (só no headless)
+connect-src https://checkout.astroengine.com.br   (headless only)
 ```
 
 ## Links
 
-- [Documentação do checkout transparente](https://astroengine.com.br/docs/desenvolvedores/checkout-transparente/)
-- [Referência da API](https://astroengine.com.br/docs/desenvolvedores/api/)
-- [Exemplos](https://github.com/astroenginebr/examples)
+- [Transparent checkout documentation](https://astroengine.com.br/docs/desenvolvedores/checkout-transparente/)
+- [API reference](https://astroengine.com.br/docs/desenvolvedores/api/)
+- [Webhooks](https://astroengine.com.br/docs/desenvolvedores/webhooks/)
+- [Examples](https://github.com/astroenginebr/examples)
 
-## Licença
+## License
 
-[MIT](./LICENSE). O SDK é público; a plataforma Astro Engine e o checkout hospedado não fazem parte deste pacote.
+[MIT](./LICENSE). The SDK is open source; the Astro Engine platform and the hosted checkout are not part of this package.

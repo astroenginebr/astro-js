@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Astro.js",
+  "description": "Official JavaScript and React SDK for Astro Engine transparent checkout: embedded checkout, payment element and headless session API.",
+  "excludeFiles": ["README.pt-BR.md"],
+  "excludeFolders": ["dist", "node_modules", "tests", "scripts"],
+  "rules": [
+    "Create checkout sessions only on your server with the secret API key; send only data.clientSecret to the browser.",
+    "Authorize the exact app origin in Astro under Developers → App domains before mounting the checkout.",
+    "Grant access from the signed payment.approved webhook matched by externalReference, never from browser events or redirects.",
+    "Never log the clientSecret or expose the API key in frontend code."
+  ]
+}

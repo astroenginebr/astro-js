@@ -1,5 +1,5 @@
-# Segurança
+# Security
 
-Encontrou uma vulnerabilidade? Não abra uma issue pública. Escreva para **security@astroengine.com.br** com os detalhes e, se possível, um passo a passo para reproduzir. Respondemos em até 3 dias úteis.
+Found a vulnerability? Please do not open a public issue. Email **security@astroengine.com.br** with the details and, if possible, steps to reproduce. We reply within 3 business days.
 
-Este pacote roda no navegador e nunca deve receber a chave secreta da API: só o `clientSecret` da sessão.
+This package runs in the browser and must never receive your secret API key: only the session `clientSecret`.

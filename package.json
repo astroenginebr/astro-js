@@ -1,7 +1,7 @@
 {
     "name": "@astroenginebr/js",
     "version": "1.0.1",
-    "description": "SDK oficial do Astro Engine para checkout transparente: checkout embutido, componente de pagamento e API headless, em JavaScript e React.",
+    "description": "Official Astro Engine SDK for transparent checkout: embedded checkout, payment element and headless API for JavaScript and React.",
     "license": "MIT",
     "author": "Astro Engine (https://astroengine.com.br)",
     "homepage": "https://astroengine.com.br/docs/desenvolvedores/checkout-transparente/",
